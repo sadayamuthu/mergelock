@@ -17,7 +17,7 @@ var version = "dev"
 const usage = `usage: mergelock <command> [arguments]
 
 commands:
-  check <branchA> [branchB] [--format json|text] [--no-cache]
+  check <branchA> [branchB] [--format json|text|markdown] [--no-cache]
         compare two branches; branchB defaults to the configured target
   serve
         run the MCP server on stdio (tools: check, claims)

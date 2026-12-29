@@ -21,7 +21,7 @@ var checkRules = rules.All
 func runCheck(ctx context.Context, args []string, dir string, stdout, stderr io.Writer) (code int) {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	format := fs.String("format", "json", "output format: json or text")
+	format := fs.String("format", "json", "output format: json, text or markdown")
 	noCache := fs.Bool("no-cache", false, "ignore and do not write the parse cache")
 	positional, err := parseInterleaved(fs, args)
 	if err != nil {
@@ -42,10 +42,10 @@ func runCheck(ctx context.Context, args []string, dir string, stdout, stderr io.
 			code = fail(fmt.Errorf("internal error: %v", p))
 		}
 	}()
-	if *format != "json" && *format != "text" {
+	if *format != "json" && *format != "text" && *format != "markdown" {
 		bad := *format
 		*format = "text" // the format itself is invalid; report in plain text
-		return fail(fmt.Errorf("unknown format %q (want json or text)", bad))
+		return fail(fmt.Errorf("unknown format %q (want json, text or markdown)", bad))
 	}
 	if len(positional) < 1 || len(positional) > 2 || slices.Contains(positional, "") {
 		return fail(errors.New("usage: mergelock check <branchA> [branchB]"))
@@ -61,9 +61,12 @@ func runCheck(ctx context.Context, args []string, dir string, stdout, stderr io.
 	if err != nil {
 		return fail(err)
 	}
-	if *format == "text" {
+	switch *format {
+	case "text":
 		fmt.Fprint(stdout, verdict.RenderText(v))
-	} else {
+	case "markdown":
+		fmt.Fprint(stdout, verdict.RenderMarkdown(v))
+	default:
 		out, _ := json.MarshalIndent(v, "", "  ")
 		fmt.Fprintf(stdout, "%s\n", out)
 	}
