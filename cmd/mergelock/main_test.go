@@ -73,6 +73,23 @@ func TestCLICheckTextFormatFlagAfterArgs(t *testing.T) {
 	}
 }
 
+func TestCLICheckMarkdown(t *testing.T) {
+	r := cliRepo(t)
+	code, out, errOut := runCLI(t, r.Dir, "check", "a", "b", "--format", "markdown")
+	if code != 2 || errOut != "" || !strings.HasPrefix(out, "❌ **conflict**") ||
+		!strings.Contains(out, "`textual`") || !strings.Contains(out, "`notes.txt`") {
+		t.Fatalf("markdown conflict (exit %d):\n%s\n%s", code, out, errOut)
+	}
+	code, out, errOut = runCLI(t, r.Dir, "check", "--format=markdown", "a", "c")
+	if code != 0 || errOut != "" || !strings.HasPrefix(out, "✅ **clean**") {
+		t.Fatalf("markdown clean (exit %d):\n%s\n%s", code, out, errOut)
+	}
+	code, out, errOut = runCLI(t, r.Dir, "check", "a", "nope", "--format", "markdown")
+	if code != 3 || out != "" || !strings.Contains(errOut, "unknown ref") {
+		t.Errorf("markdown error (exit %d): stdout %q, stderr %q", code, out, errOut)
+	}
+}
+
 func TestCLIUnknownRefExits3(t *testing.T) {
 	r := cliRepo(t)
 	code, out, errOut := runCLI(t, r.Dir, "check", "a", "nope")
@@ -103,7 +120,7 @@ func TestCLIUsageErrors(t *testing.T) {
 	if code, _, _ := runCLI(t, r.Dir, "check"); code != 3 {
 		t.Errorf("check without branch exit = %d", code)
 	}
-	if code, _, errOut := runCLI(t, r.Dir, "check", "a", "--format", "sarif"); code != 3 || !strings.Contains(errOut, "sarif") {
+	if code, _, errOut := runCLI(t, r.Dir, "check", "a", "--format", "sarif"); code != 3 || !strings.Contains(errOut, "sarif") || !strings.Contains(errOut, "markdown") {
 		t.Errorf("bad format: %d %q", code, errOut)
 	}
 	if code, _, errOut := runCLI(t, t.TempDir(), "check", "a"); code != 3 || !strings.Contains(errOut, "not a git repository") {

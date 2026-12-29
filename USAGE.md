@@ -13,7 +13,7 @@
 ## Commands
 
 ```
-mergelock check <branchA> [branchB] [--format json|text] [--no-cache]
+mergelock check <branchA> [branchB] [--format json|text|markdown] [--no-cache]
 mergelock serve
 mergelock version
 ```
@@ -27,7 +27,7 @@ base. Any revision git understands works: branch names, `HEAD`,
 
 | Flag | Default | Meaning |
 |------|---------|---------|
-| `--format` | `json` | `json` for machines, `text` for people |
+| `--format` | `json` | `json` for machines, `text` for the terminal, `markdown` for GitHub |
 | `--no-cache` | off | Neither read nor write the parse cache |
 
 Flags can go before, between or after the branch names. Run it from
@@ -131,6 +131,26 @@ Key fields:
   that depend on them are downgraded rather than dropped.
 
 On an operational error, JSON mode prints `{"error": "..."}` and exits 3.
+
+### Markdown comments
+
+`--format markdown` writes a GitHub-flavored summary of the branches, merge
+base and verdict. Each finding gets its own section with the affected symbol
+or paths, locations, call sites and suggested action where available.
+
+To post the result on PR 123 with the GitHub CLI, check out its head and
+fetch the base branch first. This example assumes the base is `origin/main`.
+It posts clean, warning and conflict verdicts, skips operational errors and
+preserves the check's exit code.
+
+```sh
+status=0
+mergelock check HEAD origin/main --format markdown > verdict.md || status=$?
+case "$status" in
+  0|1|2) gh pr comment 123 --body-file verdict.md || exit $? ;;
+esac
+exit "$status"
+```
 
 ## In CI
 
